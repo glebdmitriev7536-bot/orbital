@@ -1,0 +1,12 @@
+name: OrbitalStrike
+version: 1.1
+main: com.example.orbital.OrbitalStrikePlugin
+api-version: '1.21'
+commands:
+  orbital:
+    description: Выдает удочку для орбитального удара
+    usage: /orbital <nuke|stab>
+permissions:
+  orbital.use:
+    description: Доступ к команде выдачи орбитальной пушки
+    default: op

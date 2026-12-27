@@ -42,24 +42,32 @@ public class OrbitalStrikePlugin extends JavaPlugin implements Listener {
     }
 
     private void registerRecipes() {
-        // Крафт Orbital Nuke Rod
+        // Крафт Orbital Nuke Rod:
+        // E M E
+        // I F I
+        // E B E
         NamespacedKey nukeKey = new NamespacedKey(this, "orbital_nuke_rod");
         ShapedRecipe nukeRecipe = new ShapedRecipe(nukeKey, createOrbitalRod("nuke"));
-        nukeRecipe.shape("TNT", "TFT", "TBT");
-        nukeRecipe.setIngredient('T', Material.TNT);
-        nukeRecipe.setIngredient('N', Material.NETHER_STAR);
+        nukeRecipe.shape("EME", "IFI", "EBE");
+        nukeRecipe.setIngredient('E', Material.END_CRYSTAL);
+        nukeRecipe.setIngredient('M', Material.BEACON);
+        nukeRecipe.setIngredient('I', Material.NETHERITE_INGOT);
         nukeRecipe.setIngredient('F', Material.FISHING_ROD);
-        nukeRecipe.setIngredient('B', Material.NETHERITE_INGOT);
+        nukeRecipe.setIngredient('B', Material.NETHERITE_BLOCK);
         Bukkit.addRecipe(nukeRecipe);
 
-        // Крафт Orbital Stab Rod
+        // Крафт Orbital Stab Rod:
+        // E N E
+        // D F D
+        // E I E
         NamespacedKey stabKey = new NamespacedKey(this, "orbital_stab_rod");
         ShapedRecipe stabRecipe = new ShapedRecipe(stabKey, createOrbitalRod("stab"));
-        stabRecipe.shape("TET", "TFT", "TDT");
-        stabRecipe.setIngredient('T', Material.TNT);
+        stabRecipe.shape("ENE", "DFD", "EIE");
         stabRecipe.setIngredient('E', Material.END_CRYSTAL);
-        stabRecipe.setIngredient('F', Material.FISHING_ROD);
+        stabRecipe.setIngredient('N', Material.NETHER_STAR);
         stabRecipe.setIngredient('D', Material.DIAMOND_BLOCK);
+        stabRecipe.setIngredient('F', Material.FISHING_ROD);
+        stabRecipe.setIngredient('I', Material.NETHERITE_INGOT);
         Bukkit.addRecipe(stabRecipe);
     }
 

@@ -205,7 +205,7 @@ public class OrbitalStrikePlugin extends JavaPlugin implements Listener {
 
             @Override
             public void run() {
-                if (waves >= 56) {
+                if (waves >= 67) {
                     cancel();
                     return;
                 }

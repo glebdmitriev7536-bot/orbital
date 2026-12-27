@@ -182,15 +182,15 @@ public class OrbitalStrikePlugin extends JavaPlugin implements Listener {
         spawnOrbitalTnt(new Location(world, center.getX(), spawnY, center.getZ()), 60, 8.0f);
 
         // 5 концентрических колец TNT
-        int rings = 5;
+        int rings = 8;
         for (int r = 1; r <= rings; r++) {
             double radius = r * 4.5;
-            int count = r * 10;
+            int count = r * 15;
             for (int i = 0; i < count; i++) {
                 double angle = 2 * Math.PI * i / count;
                 double x = center.getX() + radius * Math.cos(angle);
                 double z = center.getZ() + radius * Math.sin(angle);
-                spawnOrbitalTnt(new Location(world, x, spawnY, z), 60 + r * 2, 5.5f);
+                spawnOrbitalTnt(new Location(world, x, spawnY, z), 60 + r * 2, 7.0f);
             }
         }
     }
@@ -205,12 +205,12 @@ public class OrbitalStrikePlugin extends JavaPlugin implements Listener {
 
             @Override
             public void run() {
-                if (waves >= 18) {
+                if (waves >= 56) {
                     cancel();
                     return;
                 }
                 Location dropLoc = new Location(world, center.getX(), spawnY, center.getZ());
-                TNTPrimed tnt = spawnOrbitalTnt(dropLoc, 45, 5.0f);
+                TNTPrimed tnt = spawnOrbitalTnt(dropLoc, 45, 7.0f);
                 tnt.setVelocity(new Vector(0, -2.0, 0));
                 waves++;
             }

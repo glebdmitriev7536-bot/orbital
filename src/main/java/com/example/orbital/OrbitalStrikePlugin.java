@@ -2,12 +2,13 @@ package com.example.orbital;
 
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
-import org.bukkit.block.Block;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -15,12 +16,15 @@ import org.bukkit.entity.TNTPrimed;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerFishEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.ShapedRecipe;
+import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 import java.util.List;
@@ -38,10 +42,7 @@ public class OrbitalStrikePlugin extends JavaPlugin implements Listener {
     }
 
     private void registerRecipes() {
-        // Крафт Orbital Nuke Rod:
-        // T N T
-        // T F T
-        // T B T
+        // Крафт Orbital Nuke Rod
         NamespacedKey nukeKey = new NamespacedKey(this, "orbital_nuke_rod");
         ShapedRecipe nukeRecipe = new ShapedRecipe(nukeKey, createOrbitalRod("nuke"));
         nukeRecipe.shape("TNT", "TFT", "TBT");
@@ -51,10 +52,7 @@ public class OrbitalStrikePlugin extends JavaPlugin implements Listener {
         nukeRecipe.setIngredient('B', Material.NETHERITE_INGOT);
         Bukkit.addRecipe(nukeRecipe);
 
-        // Крафт Orbital Stab Rod:
-        // T E T
-        // T F T
-        // T D T
+        // Крафт Orbital Stab Rod
         NamespacedKey stabKey = new NamespacedKey(this, "orbital_stab_rod");
         ShapedRecipe stabRecipe = new ShapedRecipe(stabKey, createOrbitalRod("stab"));
         stabRecipe.shape("TET", "TFT", "TDT");
@@ -99,6 +97,12 @@ public class OrbitalStrikePlugin extends JavaPlugin implements Listener {
                     ChatColor.DARK_GRAY + "Тип: " + type.toUpperCase()
             ));
             meta.getPersistentDataContainer().set(rodKey, PersistentDataType.STRING, type);
+
+            // Устанавливаем ровно 1 единицу прочности
+            if (meta instanceof Damageable damageable) {
+                damageable.setDamage(Material.FISHING_ROD.getMaxDurability() - 1);
+            }
+
             rod.setItemMeta(meta);
         }
         return rod;
@@ -109,27 +113,51 @@ public class OrbitalStrikePlugin extends JavaPlugin implements Listener {
         if (event.getState() != PlayerFishEvent.State.FISHING) return;
 
         Player player = event.getPlayer();
-        ItemStack item = player.getInventory().getItemInMainHand();
+        EquipmentSlot hand = event.getHand();
+        ItemStack item = (hand == EquipmentSlot.OFF_HAND)
+                ? player.getInventory().getItemInOffHand()
+                : player.getInventory().getItemInMainHand();
+
         if (item.getType() != Material.FISHING_ROD || !item.hasItemMeta()) return;
 
         String type = item.getItemMeta().getPersistentDataContainer().get(rodKey, PersistentDataType.STRING);
         if (type == null) return;
 
-        // Отменяем обычный заброс и забираем удочку
+        // Отменяем обычный заброс
         event.setCancelled(true);
-        item.setAmount(item.getAmount() - 1);
 
-        // Определяем точку удара по взгляду игрока (до 150 блоков)
-        Block targetBlock = player.getTargetBlockExact(150);
-        Location target = (targetBlock != null)
-                ? targetBlock.getLocation().add(0.5, 1, 0.5)
-                : player.getEyeLocation().add(player.getLocation().getDirection().multiply(50));
+        // Эффект поломки удочки (звук + частицы) и удаление из нужной руки
+        World playerWorld = player.getWorld();
+        playerWorld.playSound(player.getLocation(), Sound.ENTITY_ITEM_BREAK, 1.0f, 1.0f);
+        Location particleLoc = player.getEyeLocation().add(player.getLocation().getDirection().multiply(0.5));
+        playerWorld.spawnParticle(Particle.ITEM, particleLoc, 12, 0.2, 0.2, 0.2, 0.05, item.clone());
+
+        if (item.getAmount() > 1) {
+            item.setAmount(item.getAmount() - 1);
+        } else {
+            if (hand == EquipmentSlot.OFF_HAND) {
+                player.getInventory().setItemInOffHand(null);
+            } else {
+                player.getInventory().setItemInMainHand(null);
+            }
+        }
+
+        // Определяем точку удара по взгляду игрока (до 400 блоков, включая воду/лаву)
+        Location eyeLoc = player.getEyeLocation();
+        Vector direction = eyeLoc.getDirection();
+        RayTraceResult ray = playerWorld.rayTraceBlocks(eyeLoc, direction, 400.0, FluidCollisionMode.ALWAYS, true);
+
+        Location target;
+        if (ray != null && ray.getHitPosition() != null) {
+            target = ray.getHitPosition().toLocation(playerWorld).add(0, 1, 0);
+        } else {
+            target = eyeLoc.clone().add(direction.multiply(250));
+        }
 
         World world = target.getWorld();
         if (world == null) return;
 
         world.playSound(target, Sound.ENTITY_WITHER_SPAWN, 3.0f, 0.6f);
-        player.sendMessage(ChatColor.GOLD + "Орбитальный удар (" + type.toUpperCase() + ") запущен!");
 
         if (type.equals("nuke")) {
             launchNuke(target);
@@ -146,15 +174,15 @@ public class OrbitalStrikePlugin extends JavaPlugin implements Listener {
         spawnOrbitalTnt(new Location(world, center.getX(), spawnY, center.getZ()), 60, 8.0f);
 
         // 5 концентрических колец TNT
-        int rings = 8;
+        int rings = 5;
         for (int r = 1; r <= rings; r++) {
             double radius = r * 4.5;
-            int count = r * 16;
+            int count = r * 10;
             for (int i = 0; i < count; i++) {
                 double angle = 2 * Math.PI * i / count;
                 double x = center.getX() + radius * Math.cos(angle);
                 double z = center.getZ() + radius * Math.sin(angle);
-                spawnOrbitalTnt(new Location(world, x, spawnY, z), 60 + r * 2, 8.0f);
+                spawnOrbitalTnt(new Location(world, x, spawnY, z), 60 + r * 2, 5.5f);
             }
         }
     }
@@ -169,12 +197,12 @@ public class OrbitalStrikePlugin extends JavaPlugin implements Listener {
 
             @Override
             public void run() {
-                if (waves >= 40) {
+                if (waves >= 18) {
                     cancel();
                     return;
                 }
                 Location dropLoc = new Location(world, center.getX(), spawnY, center.getZ());
-                TNTPrimed tnt = spawnOrbitalTnt(dropLoc, 45, 8.0f);
+                TNTPrimed tnt = spawnOrbitalTnt(dropLoc, 45, 5.0f);
                 tnt.setVelocity(new Vector(0, -2.0, 0));
                 waves++;
             }
